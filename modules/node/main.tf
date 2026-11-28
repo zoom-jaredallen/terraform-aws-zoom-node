@@ -38,15 +38,15 @@ resource "aws_network_interface" "zoom_node" {
   security_groups = length(each.value.security_group_ids) > 0 ? each.value.security_group_ids : [
     aws_security_group.zoom_node[each.value.security_profile].id
   ]
-  private_ips       = var.node_private_ips[each.key]
-  source_dest_check = each.value.source_dest_check
+  private_ip_list_enabled = true
+  private_ip_list         = var.node_private_ips[each.key]
+  source_dest_check       = each.value.source_dest_check
   tags = merge(var.common_tags, {
     Name          = "${each.value.node_name}-eni"
     Workload      = each.value.workload_type
     ZoomNodeIndex = format("%02d", each.value.node_number)
     ZoomNodeName  = each.value.node_name
   })
-  lifecycle { ignore_changes = [private_ips, private_ip_list, private_ip_list_enabled] }
   depends_on = [aws_vpc_security_group_ingress_rule.zoom_node, aws_vpc_security_group_egress_rule.zoom_node]
 }
 

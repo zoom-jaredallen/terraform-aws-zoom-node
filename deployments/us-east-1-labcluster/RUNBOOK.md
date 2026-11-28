@@ -34,9 +34,8 @@ Set a fresh Zoom Node registration code in `local.auto.tfvars`. Terraform genera
 The module uses `network_mode = "create_new"` and creates:
 
 - VPC `10.40.0.0/16` with DNS support and hostnames enabled.
-- Public subnet `10.40.0.0/24` in `us-east-1a`.
-- Private CPU subnet `10.40.1.0/24` in `us-east-1a`.
-- Private GPU subnet `10.40.2.0/24` in `us-east-1b`.
+- Public subnet `10.40.0.0/24` in `us-east-1b`.
+- Private CPU and GPU subnet `10.40.1.0/24` in `us-east-1b`.
 - Internet Gateway and public default route.
 - NAT Gateway, NAT EIP, and private default route.
 - Route-table associations for every managed subnet.
@@ -49,10 +48,13 @@ Terraform waits 90 seconds after the network converges before creating nodes. Ov
 
 Each node receives one stable ENI and deterministic private addresses:
 
-- Meetings Hybrid: `10.40.0.10` through `10.40.0.14`, with five EIPs.
+- Meetings Hybrid 1: `10.40.0.10` through `10.40.0.14`, with five EIPs.
+- Meetings Hybrid 2: `10.40.0.50` through `10.40.0.54`, with five EIPs.
+- Hybrid Recording 1: `10.40.0.110` through `10.40.0.114`, with one EIP.
+- Hybrid Recording 2: `10.40.0.120` through `10.40.0.124`, with one EIP.
 - Kubernetes masters: `10.40.0.20`, `.30`, and `.40`, with one EIP each.
-- Kubernetes workers: `10.40.1.60`, `.70`, `.80`, and `.90`, with no EIPs.
-- AI Services: `10.40.2.110`, with no EIP.
+- Kubernetes workers: `10.40.1.60`, `.70`, and `.80`, with no EIPs.
+- AI Services GPU worker: `10.40.1.110`, with no EIP.
 
 The module associates EIPs with standalone ENIs before EC2 instances boot. This gives public nodes working internet access before cloud-init attempts Zoom registration.
 
@@ -83,6 +85,8 @@ aws ec2 describe-security-group-rules \
 
 The deployment creates the encrypted bucket named by `s3_bucket_name`. The `kubernetes` IAM profile receives bucket and object access because each Kubernetes node uses `iam_profile_key = "kubernetes"`.
 
+The standard Hybrid Recording workload adds two nodes for capacity 30. Its `HybridRecording` IAM profile also receives bucket-scoped access through the `hybrid_recording` storage entry in `use_existing` mode. The `kubernetes` entry remains the sole owner of the shared bucket. Recording adds no second bucket or separately managed Redis service; configure Zoom service modules and application storage separately.
+
 Terraform creates:
 
 - An EC2 trust role for each required IAM profile key.
@@ -107,7 +111,7 @@ metadata_http_put_response_hop_limit = 3
 
 The masters set `source_dest_check = false` for kube-vip. Other nodes retain source/destination checking. Root volumes are encrypted `gp3` volumes with `DeleteOnTermination = true`:
 
-- Meetings Hybrid and workers: 200 GiB.
+- Meetings Hybrid, Hybrid Recording, and workers: 200 GiB.
 - Masters and AI Services: 500 GiB.
 
 AMI channel selection is `dev` for masters and `prod` for all other nodes. AMI IDs resolve from `deployments/aws-ami-catalog.json` unless locally overridden. Set `ai_services_ami_id` in `local.auto.tfvars` to use a GPU-specific image for every AI Services node; leave it `null` to retain the production-catalog fallback.
@@ -160,7 +164,7 @@ terraform apply tfplan
 
 Apply the saved plan before the registration code expires. Do not reuse a saved plan after changing the registration code.
 
-To rerun cloud-init with a fresh code, replace only the required instances:
+To rerun cloud-init on Meetings Hybrid 1 while adding Meetings Hybrid 2 with the same fresh code, replace only the existing Meetings Hybrid instance:
 
 ```bash
 terraform plan \

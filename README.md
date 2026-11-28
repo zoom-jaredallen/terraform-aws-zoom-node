@@ -19,6 +19,7 @@ An AWS-native Terraform module for deploying Zoom Node workloads.
 | [Upgrading](docs/terraform-upgrades.md) | Compatibility guarantees, imports, moves, and replacement triggers |
 | [Troubleshooting](docs/troubleshooting.md) | Capacity, quota, bootstrap, registration, NFS, and state failures |
 | [FAQ](docs/faq.md) | Common design and operation questions |
+| [AI agent configuration](docs/ai-agent-configuration.md) | Requirements, caller generation, validation, plan review, and approval guardrails for coding agents |
 
 See the complete [documentation index](docs/README.md) and [Registry-readiness checklist](docs/registry-readiness.md).
 
@@ -77,8 +78,19 @@ module "zoom_node" {
 | [New VPC](examples/aws-new-vpc) | Module-managed network and multiple workloads |
 | [Existing VPC](examples/aws-existing-vpc) | Nodes deployed into caller-managed networking |
 | [Customer AMI catalog](examples/customer-ami-catalog) | Production/development image channels owned by the customer |
+| [AI agent starter](examples/agent-starter) | Minimal conventional caller root for AI-assisted configuration generation |
 
 Examples create billable AWS resources when applied. Copy their ignored local variable file, authenticate to the intended account, review a saved plan, and destroy short-lived tests when complete.
+
+## AI-assisted configuration
+
+The repository includes thin `AGENTS.md` and `CLAUDE.md` adapters plus a tool-neutral [AI agent configuration guide](docs/ai-agent-configuration.md). The guide keeps generated callers on the public root-module interface and defines requirements gathering, secret handling, plan review, and apply approval expectations.
+
+For a cloned repository, prompt the agent to read the guide and [`examples/agent-starter`](examples/agent-starter) before creating a new caller root. For an installed module, ask it to inspect `.terraform/modules/modules.json`, locate this module, read the guide from the cached source, and create files in the caller project rather than editing `.terraform/modules`. Agent instruction discovery varies by tool, so make this request explicit.
+
+Suggested prompt:
+
+> Read the Zoom Node module's `docs/ai-agent-configuration.md` and `examples/agent-starter`, gather any missing deployment requirements, and create a conventional Terraform caller root. Validate it and stop after presenting a reviewed saved plan unless I explicitly approve apply.
 
 ## Scope
 

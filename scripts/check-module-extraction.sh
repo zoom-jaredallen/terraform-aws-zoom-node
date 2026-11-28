@@ -51,12 +51,20 @@ for move in "${required_moves[@]}"; do
   }
 done
 
-for ignored_attribute in private_ips private_ip_list private_ip_list_enabled; do
-  rg -q "ignore_changes = \[[^]]*${ignored_attribute}" modules/node/main.tf || {
-    echo "Node ENI lifecycle must preserve legacy ${ignored_attribute} state during adoption." >&2
-    exit 1
-  }
-done
+rg -F -q 'private_ip_list_enabled = true' modules/node/main.tf || {
+  echo "Node ENIs must enable ordered private-IP list management." >&2
+  exit 1
+}
+
+rg -F -q 'private_ip_list         = var.node_private_ips[each.key]' modules/node/main.tf || {
+  echo "Node ENIs must preserve the configured private-IP order." >&2
+  exit 1
+}
+
+if rg -q '^[[:space:]]*private_ips[[:space:]]*=' modules/node/main.tf; then
+  echo "Node ENIs must not use the unordered private_ips argument." >&2
+  exit 1
+fi
 
 rg -F -q 'network_interface_id = aws_network_interface.zoom_node[each.value.node_key].id' modules/node/main.tf || {
   echo "EIP associations must target standalone ENIs before EC2 instances boot." >&2

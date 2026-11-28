@@ -58,14 +58,8 @@ variable "dev_ami_id" {
 
 variable "availability_zone" {
   type        = string
-  default     = "us-east-1a"
-  description = "Availability Zone used by Meetings Hybrid, Kubernetes masters, and CPU workers."
-}
-
-variable "ai_services_availability_zone" {
-  type        = string
   default     = "us-east-1b"
-  description = "Availability Zone used by the dedicated AI Services private subnet."
+  description = "Availability Zone used by all Zoom Node resources in this temporary single-AZ deployment."
 }
 
 variable "management_cidrs" {
@@ -83,7 +77,7 @@ variable "s3_bucket_name" {
 variable "meetings_hybrid_instance_type" {
   type        = string
   default     = "c8i-flex.2xlarge"
-  description = "EC2 instance type for the Meetings Hybrid node."
+  description = "EC2 instance type for the Meetings Hybrid nodes."
 }
 
 variable "kubernetes_master_instance_type" {

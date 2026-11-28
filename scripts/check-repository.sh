@@ -12,6 +12,7 @@ terraform init -backend=false -input=false
 terraform validate
 ./scripts/check-test-contract-coverage.sh
 ./scripts/check-module-extraction.sh
+./scripts/check-agent-guidance.sh
 ./scripts/test-capture-deployment-baseline.sh
 ./scripts/test-check-ec2-capacity.sh
 ./scripts/test-apply-with-diagnostics.sh

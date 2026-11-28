@@ -16,6 +16,7 @@ This directory contains the operating and design documentation for the Terraform
 | [Upgrade guide](terraform-upgrades.md) | Compatibility guarantees, moved blocks, imports, and replacement triggers |
 | [Troubleshooting](troubleshooting.md) | Common plan, capacity, bootstrap, registration, and connectivity failures |
 | [FAQ](faq.md) | Concise answers to common module and operating questions |
+| [AI agent configuration](ai-agent-configuration.md) | Safe requirements gathering, caller generation, plan review, and apply approval for coding agents |
 
 ## Maintainers
 
@@ -28,6 +29,6 @@ This directory contains the operating and design documentation for the Terraform
 
 ## Examples and deployments
 
-Copyable examples live under [`examples/`](../examples). Start with the single-node smoke test, then choose the new-VPC or existing-VPC example that matches the target environment.
+Copyable examples live under [`examples/`](../examples). Start with the single-node smoke test, choose the new-VPC or existing-VPC example that matches the target environment, or use the [`agent-starter`](../examples/agent-starter) root when asking a coding agent to generate a deployment.
 
 Maintained, environment-specific executable roots live under [`deployments/`](../deployments). They are operational configurations, not generic examples. Never commit their state, saved plans, `.terraform` directories, `.env` files, or local variable files.

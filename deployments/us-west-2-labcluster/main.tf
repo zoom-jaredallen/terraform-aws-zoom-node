@@ -56,7 +56,7 @@ module "zoom_node" {
       iam_profile_key                      = "kubernetes"
     }
     kubernetes_workers = {
-      count                                = 5
+      count                                = 3
       role                                 = "kubernetes_worker"
       hostname_prefix                      = "k8s-worker"
       instance_type                        = var.kubernetes_worker_instance_type

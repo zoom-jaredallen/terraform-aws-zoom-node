@@ -1,0 +1,17 @@
+aws_region        = "us-west-2"
+availability_zones = ["us-west-2a"]
+
+environment_name = "demo"
+domain_name      = "lab.example.com"
+vpc_cidr         = "10.20.0.0/16"
+management_cidrs = ["203.0.113.10/32"]
+
+registration_code = "REPLACE_WITH_FRESH_ZOOM_NODE_CODE"
+prod_ami_id       = "ami-REPLACE_WITH_CUSTOMER_ACCESSIBLE_IMAGE"
+
+meetings_hybrid_capacity = 500
+
+tags = {
+  Environment = "Demo"
+  Owner       = "platform-engineering"
+}

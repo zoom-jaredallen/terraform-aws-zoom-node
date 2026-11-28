@@ -2,7 +2,7 @@ module "zoom_node" {
   source = "../.."
 
   environment_name         = "use1lab"
-  domain_name              = "lab.zoomdemos.com"
+  domain_name              = "zoomdemos.com"
   deployment_mode          = "public_cloud"
   network_mode             = "create_new"
   availability_zone_config = "single_az"
@@ -20,93 +20,51 @@ module "zoom_node" {
     internal_traffic    = ["10.40.0.0/16"]
   }
 
+  workloads = {
+    hybrid_recording = {
+      enabled                      = true
+      capacity                     = 30
+      instance_type                = "m6i.8xlarge"
+      node_private_ip_start_offset = 110
+    }
+  }
+
   control_plane_virtual_ip = {
     address         = "10.40.0.250"
     assignment_mode = "node"
     owner_node_key  = "kubernetes_master-01"
   }
 
-  node_groups = {
-    meetings_hybrid = {
-      count                                = 1
-      role                                 = "meetings_hybrid"
-      hostname_prefix                      = "zmh"
-      instance_type                        = var.meetings_hybrid_instance_type
-      image_channel                        = "prod"
-      root_volume_gb                       = 200
-      private_ips_per_node                 = 5
-      elastic_ips_per_node                 = 5
-      private_ip_start_offset              = 10
-      subnet_tier                          = "public"
+  explicit_nodes = {
+    for node_key, node in local.nodes : node_key => {
+      node_name                            = node.node_name
+      fqdn                                 = node.fqdn
+      role                                 = node.role
+      instance_type                        = node.instance_type
+      image_channel                        = node.image_channel
+      image_id                             = node.image_id
+      root_volume_gb                       = node.root_volume_gb
+      private_ips                          = node.private_ips
+      elastic_ips_per_node                 = node.elastic_ips
+      subnet_tier                          = node.subnet_tier
+      subnet_index                         = 0
       purchase_option                      = "on_demand"
-      source_dest_check                    = true
+      source_dest_check                    = node.source_dest_check
       metadata_http_put_response_hop_limit = 3
-      security_profile                     = "meetings_hybrid"
-      iam_profile_key                      = "meetings_hybrid"
-    }
-    kubernetes_master = {
-      count                                = 3
-      role                                 = "kubernetes_master"
-      hostname_prefix                      = "k8s-master"
-      instance_type                        = var.kubernetes_master_instance_type
-      image_channel                        = "dev"
-      root_volume_gb                       = 500
-      private_ips_per_node                 = 1
-      elastic_ips_per_node                 = 1
-      private_ip_start_offset              = 20
-      subnet_tier                          = "public"
-      purchase_option                      = "on_demand"
-      source_dest_check                    = false
-      metadata_http_put_response_hop_limit = 3
-      security_profile                     = "kubernetes_master"
-      iam_profile_key                      = "kubernetes"
-    }
-    kubernetes_workers = {
-      count                                = 4
-      role                                 = "kubernetes_worker"
-      hostname_prefix                      = "k8s-worker"
-      instance_type                        = var.kubernetes_worker_instance_type
-      image_channel                        = "prod"
-      root_volume_gb                       = 200
-      private_ips_per_node                 = 1
-      elastic_ips_per_node                 = 0
-      private_ip_start_offset              = 60
-      subnet_tier                          = "private"
-      purchase_option                      = "on_demand"
-      source_dest_check                    = true
-      metadata_http_put_response_hop_limit = 3
-      security_profile                     = "kubernetes_worker"
-      iam_profile_key                      = "kubernetes"
-    }
-    ai_services = {
-      count                                = 1
-      role                                 = "ai_services"
-      hostname_prefix                      = "ai"
-      instance_type                        = var.ai_services_instance_type
-      image_channel                        = "prod"
-      image_id                             = var.ai_services_ami_id
-      root_volume_gb                       = 500
-      private_ips_per_node                 = 1
-      elastic_ips_per_node                 = 0
-      private_ip_start_offset              = 110
-      subnet_tier                          = "private"
-      subnet_index                         = 1
-      purchase_option                      = "on_demand"
-      source_dest_check                    = true
-      metadata_http_put_response_hop_limit = 3
-      security_profile                     = "kubernetes_worker"
-      iam_profile_key                      = "kubernetes"
+      security_profile                     = node.security_profile
+      iam_profile_key                      = node.iam_profile_key
     }
   }
 
   aws = {
     vpc_cidr             = "10.40.0.0/16"
     public_subnet_cidrs  = ["10.40.0.0/24"]
-    private_subnet_cidrs = ["10.40.1.0/24", "10.40.2.0/24"]
-    availability_zones   = [var.availability_zone, var.ai_services_availability_zone]
+    private_subnet_cidrs = ["10.40.1.0/24"]
+    availability_zones   = [var.availability_zone]
     create_nat_gateway   = true
     network_interface_names_by_instance_type = {
       "g6.12xlarge" = "enp39s0"
+      "m6i.8xlarge" = "ens5"
     }
     instance_tags = {
       PatchGroup  = "Linux"
@@ -114,6 +72,12 @@ module "zoom_node" {
       cost_center = "solution_engineering"
     }
     s3_bucket_access = {
+      hybrid_recording = {
+        bucket_name      = var.s3_bucket_name
+        mode             = "use_existing"
+        iam_profile_keys = ["HybridRecording"]
+        actions          = ["s3:*"]
+      }
       kubernetes = {
         bucket_name      = var.s3_bucket_name
         mode             = "create_new"

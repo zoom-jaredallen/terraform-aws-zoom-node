@@ -2,9 +2,35 @@
 
 See [`RUNBOOK.md`](RUNBOOK.md) for the resource-by-resource Terraform procedure, bootstrap replacement workflow, and verification commands.
 
-This configuration defines a temporary nine-node Zoom Node lab in `us-east-1`. It creates one Meetings Hybrid node, three Kubernetes masters, four private Kubernetes workers, one private On-Demand AI Services node, a new VPC, one NAT Gateway, and an encrypted S3 bucket.
+This configuration defines a temporary eleven-node Zoom Node lab in `us-east-1`. It creates two Meetings Hybrid nodes, two Hybrid Recording nodes, three Kubernetes masters, three private Kubernetes workers, one private On-Demand AI Services GPU worker, a new VPC, one NAT Gateway, and an encrypted S3 bucket.
 
-CPU nodes default to `us-east-1a`. After AWS reported insufficient `g6.12xlarge` capacity there, AI Services was assigned a dedicated `10.40.2.0/24` private subnet in `us-east-1b`. This preserves the existing CPU nodes when the GPU placement changes. The Kubernetes masters use the development image channel; Meetings Hybrid, workers, and AI Services use production. Both channels resolve from [`../aws-ami-catalog.json`](../aws-ami-catalog.json). Wait for both copied AMIs to become `available` before planning:
+All nodes use `us-east-1b`, currently the recommended Availability Zone for an On-Demand `g6.12xlarge` launch. Public nodes use `10.40.0.0/24`; CPU and GPU workers share the private `10.40.1.0/24` subnet. The Kubernetes masters use the development image channel; Meetings Hybrid, workers, and AI Services use production. Both channels resolve from [`../aws-ami-catalog.json`](../aws-ami-catalog.json). Wait for both copied AMIs to become `available` before planning:
+
+## Node Names
+
+| Role | FQDN | Configured node IP |
+| --- | --- | --- |
+| Meetings Hybrid 1 | `us-east1-zmh-node1.zoomdemos.com` | `10.40.0.10-14` |
+| Meetings Hybrid 2 | `us-east1-zmh-node2.zoomdemos.com` | `10.40.0.50-54` |
+| Hybrid Recording 1 | `use1lab-zhr-node1.zoomdemos.com` | `10.40.0.110-114` |
+| Hybrid Recording 2 | `use1lab-zhr-node2.zoomdemos.com` | `10.40.0.120-124` |
+| Kubernetes master 1 | `us-east1-cluster-master1.zoomdemos.com` | `10.40.0.20` |
+| Kubernetes master 2 | `us-east1-cluster-master2.zoomdemos.com` | `10.40.0.30` |
+| Kubernetes master 3 | `us-east1-cluster-master3.zoomdemos.com` | `10.40.0.40` |
+| Kubernetes worker 1 | `us-east1-cluster-worker1.zoomdemos.com` | `10.40.1.60` |
+| Kubernetes worker 2 | `us-east1-cluster-worker2.zoomdemos.com` | `10.40.1.70` |
+| Kubernetes worker 3 | `us-east1-cluster-worker3.zoomdemos.com` | `10.40.1.80` |
+| Kubernetes GPU worker 1 | `us-east1-cluster-gpuworker1.zoomdemos.com` | `10.40.1.110` |
+
+The control-plane virtual IP `10.40.0.250` is assigned as an additional address on master 1 and is not part of its hostname.
+
+## Hybrid Recording Minimum Footprint
+
+The standard `workloads.hybrid_recording` input enables capacity 30 and lets the module enforce its two-node minimum. Each node uses `m6i.8xlarge` (32 vCPUs, 128 GiB RAM), an encrypted 200 GiB gp3 root volume, five ordered private IPs, one EIP, and the regional production AMI. The catalog's `m6i.6xlarge` is not a valid EC2 type; this deployment overrides it with an offered type meeting the catalog's 24-vCPU/96-GiB requirement, and explicitly selects guest NIC `ens5`. The generated names use the existing environment prefix `use1lab`; the nine explicit-node names and addresses remain unchanged.
+
+Recording reuses `s3_bucket_name` through a `use_existing` storage-access entry and receives a separate `HybridRecording` IAM role/profile with access scoped to that bucket and its objects. The original `kubernetes` entry retains bucket ownership; no additional S3 bucket, VPC, subnet, NAT Gateway, or Redis service is created. Terraform provisions the appliance infrastructure, not Zoom service modules or application-level storage configuration.
+
+Put the fresh activation code in ignored `local.auto.tfvars`. Existing instance user data is preserved; adding Recording does not require replacing the other nodes. Review a saved plan before apply and check for unrelated drift or replacement actions.
 
 ```bash
 aws ec2 describe-images \
@@ -20,7 +46,7 @@ The deployment currently consumes the in-repository module because it requires t
 
 ## Before Planning
 
-The topology needs 84 Standard On-Demand vCPUs, 48 On-Demand G/VT vCPUs, and nine Elastic IPs: five for Meetings Hybrid, three for the masters, and one for the NAT Gateway. Check the account quotas:
+The topology needs 140 Standard On-Demand vCPUs, 48 On-Demand G/VT vCPUs, and 16 Elastic IPs: ten for Meetings Hybrid, two for Hybrid Recording, three for the masters, and one for the NAT Gateway. Check the account quotas:
 
 ```bash
 aws service-quotas get-service-quota --region us-east-1 --service-code ec2 --quota-code L-1216C47A
@@ -46,7 +72,7 @@ TF_VAR_registration_code=ABCDEFGHIJKLMNOP terraform plan -out=capacity.tfplan
   --capacity-manager-region us-west-2
 ```
 
-The Capacity Manager preflight is optional and does not reserve capacity. Current `g6.12xlarge` supportability may be low. If the GPU returns `InsufficientInstanceCapacity`, change only `ai_services_availability_zone`; the existing CPU nodes and their subnets remain unchanged.
+The Capacity Manager preflight is optional and does not reserve capacity. `g6.12xlarge` supportability can change quickly even after a high score. If AWS returns `InsufficientInstanceCapacity`, create a fresh plan for another supported Availability Zone or retry later.
 
 ## Final Plan And Apply
 
@@ -77,7 +103,7 @@ terraform output -raw generated_node_password
 
 ## Lab Limitations
 
-This topology is intentionally temporary and is not highly available. The three masters have independent public EIPs but share `us-east-1a`. Workers and AI Services have no EIPs and use the NAT Gateway for outbound traffic. The GPU subnet in `us-east-1b` uses the NAT Gateway in `us-east-1a`, which introduces cross-AZ data-processing charges. Terraform does not configure Kubernetes, kube-vip, or application routing inside the appliances.
+This topology is intentionally temporary and is not highly available. The three masters have independent public EIPs but all nodes share `us-east-1b`. Workers and AI Services have no EIPs and use the NAT Gateway for outbound traffic. Terraform does not configure Kubernetes, kube-vip, or application routing inside the appliances.
 
 The S3 bucket deliberately has `force_destroy = false`. Before destroying the temporary environment, preserve any required data and empty the bucket so Terraform can delete it:
 

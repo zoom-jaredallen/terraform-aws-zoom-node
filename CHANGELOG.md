@@ -9,9 +9,11 @@ All notable changes to this module are documented here. Releases follow Semantic
 - Add a provider-neutral `control_plane_virtual_ip` contract that assigns a kube-vip address to a selected Kubernetes master's AWS ENI without rendering it into cloud-init or Elastic IP allocation.
 - Reserve an assignment-mode extension point for a future load-balancer frontend, health-checked control-plane targets, and provider-specific implementations.
 - Add an optional guarded Terraform apply command that runs capacity preflight checks, blocks below-threshold launches by default, and explains common AWS capacity, quota, subnet, Spot, and unsupported-configuration failures without changing placement automatically.
+- Add tool-neutral AI agent guidance, thin Codex and Claude adapters, and a validated starter root for generating safe consumer configurations from the public module interface.
 
 ### Fixed
 
+- Manage every node ENI through an ordered private-IP list so the first bootstrap address remains primary and additional service or control-plane addresses remain secondary.
 - Render `enp39s0` for supported AWS G6 instance types after verification on a `g6.12xlarge` Zoom Node appliance.
 - Count only missing environment-owned Elastic IPs as new quota demand during updates, preventing existing managed EIPs from blocking unrelated changes.
 - Associate Elastic IPs with standalone ENIs before EC2 boot and wait for network stabilization before starting nodes, preventing cloud-init registration from racing public and NAT egress readiness.

@@ -80,8 +80,8 @@ run "plan_meetings_hybrid_workload" {
   }
 
   assert {
-    condition     = length(module.node.network_interfaces["meetings_hybrid-01"].private_ips) == 5 && module.node.eip_count == 10
-    error_message = "Meetings Hybrid must allocate five private and five public IPs per node."
+    condition     = module.node.network_interfaces["meetings_hybrid-01"].private_ip_list == tolist(["10.0.0.10", "10.0.0.11", "10.0.0.12", "10.0.0.13", "10.0.0.14"]) && module.node.eip_count == 10
+    error_message = "Meetings Hybrid must preserve its primary address followed by four ordered secondary addresses and five public IPs per node."
   }
 }
 

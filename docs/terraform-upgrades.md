@@ -77,11 +77,15 @@ Review every plan for the `-/+` replacement marker. Common changes have these ex
 | S3 versioning or lifecycle policy | Updates bucket controls without replacing nodes. |
 | Registration code, password, or rendered user data | Existing instance bootstrap data is intentionally ignored after creation. |
 | Source/destination check | Updates the primary ENI in place; disable it only for nodes that require routing behavior such as kube-vip. |
-| Add or change `control_plane_virtual_ip` | New ENIs receive the address at creation. Existing ENIs preserve private-IP drift, so explicitly replace the owner instance and ENI after supplying fresh bootstrap credentials. |
+| Add or change `control_plane_virtual_ip` | The bootstrap address remains the ENI primary address and the VIP is managed as an ordered secondary address. Review whether the provider proposes an in-place ENI update or replacement. |
 
-### Adding a VIP to an existing control-plane node
+### Ordered ENI private-IP migration
 
-The AWS module intentionally ignores ENI private-IP drift so adopted clusters and externally assigned addresses are not removed. Consequently, adding `control_plane_virtual_ip` does not silently mutate a running master. Supply a fresh registration code, save a replacement plan, and verify that only the selected owner instance and ENI are replaced:
+The module manages every node ENI with `private_ip_list`, where the first configured node address is the AWS primary address and all remaining addresses are ordered secondaries. This prevents AWS from selecting an arbitrary primary address from an unordered set, which can break EC2 reachability checks and public-IP mappings on multi-address nodes.
+
+Upgrading an existing deployment from unordered ENI management can replace an ENI when its current AWS primary address differs from the first configured address. An attached EC2 instance is also replaced in that case. Supply a fresh registration code, schedule a maintenance window, save the plan, and verify every proposed replacement before applying. Meetings Hybrid and other multi-address workloads may be included alongside a control-plane VIP owner.
+
+For a targeted legacy repair, use replacement options only after confirming the configured first address is the intended primary:
 
 ```bash
 terraform plan \
@@ -92,7 +96,7 @@ terraform plan \
 terraform apply tfplan
 ```
 
-The replacement ENI receives the normal bootstrap address plus the VIP. Cloud-init receives only the bootstrap address. Do not apply if the plan replaces any other node or shared network resource.
+The replacement ENI receives the normal bootstrap address first and the VIP second. Cloud-init receives only the bootstrap address. Once a deployment has migrated to ordered lists, adding or changing only a secondary address can normally be reconciled without changing which address is primary; always follow the saved plan rather than assuming an in-place update.
 
 ## State moves
 

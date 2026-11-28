@@ -374,8 +374,8 @@ run "plan_control_plane_virtual_ip_on_master_eni" {
   }
 
   assert {
-    condition     = module.node.network_interfaces["control-01"].private_ips == toset(["10.0.0.10", "10.0.0.250"])
-    error_message = "The control-plane VIP must be assigned to the owner master's ENI."
+    condition     = module.node.network_interfaces["control-01"].private_ip_list == tolist(["10.0.0.10", "10.0.0.250"])
+    error_message = "The bootstrap address must remain primary and the control-plane VIP must be the ordered secondary address."
   }
 
   assert {

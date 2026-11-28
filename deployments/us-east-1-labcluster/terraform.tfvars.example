@@ -4,10 +4,9 @@
 aws_max_retries = 5
 aws_retry_mode  = "standard"
 
-aws_region                   = "us-east-1"
-availability_zone            = "us-east-1a"
-ai_services_availability_zone = "us-east-1b"
-registration_code            = "REPLACE_WITH_FRESH_16_CHARACTER_CODE"
+aws_region        = "us-east-1"
+availability_zone = "us-east-1b"
+registration_code = "REPLACE_WITH_FRESH_16_CHARACTER_CODE"
 
 # Optional overrides for deployments/aws-ami-catalog.json:
 # prod_ami_id        = "ami-0123456789abcdef0"
